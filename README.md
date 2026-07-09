@@ -80,14 +80,30 @@ backend/
     services/       # ingestion, retrieval, routing, governance, orchestration
     controllers/     # FastAPI routes
     prompts/        # agent prompt templates
+    utils/          # stateless helpers (e.g. text chunking)
   tests/
 frontend/           # minimal static SPA (added in a later step)
 ```
 
 ## Status
 
-This is a work in progress, built incrementally. See `backend/` for the current
-implementation and `backend/tests` for what's verified so far.
+This is a work in progress, built incrementally. So far:
+
+- `/health` — service liveness.
+- `/documents` (POST) — ingest a document: chunk it, embed each chunk, store it in the
+  vector store.
+- `/search` (GET `?q=`) — embed a query and return the top-k most similar chunks by
+  cosine similarity.
+
+The embedding and vector-store layers are defined as abstract interfaces
+(`EmbeddingService`, `VectorStoreRepository`) with a dependency-free default
+implementation (a deterministic hashing embedding + an in-memory store), so the whole
+project runs offline with no API keys or external services, while staying swappable for
+a real embedding provider or vector database. Multi-agent orchestration, model routing,
+and governance sit on top of this retrieval core and are not wired up yet.
+
+See `backend/` for the current implementation and `backend/tests` for what's verified
+so far.
 
 ## Running the backend
 
