@@ -1,5 +1,6 @@
 from pydantic import BaseModel, Field
 
+from app.enums.tool_name import ToolName
 from app.models.retrieval import RetrievedChunk
 
 
@@ -11,3 +12,4 @@ class AgentContext(BaseModel):
     retrieved_chunks: list[RetrievedChunk] = Field(default_factory=list)
     filtered_chunks: list[RetrievedChunk] = Field(default_factory=list)
     final_answer: str | None = None
+    tool_calls: list[ToolName] = Field(default_factory=list)

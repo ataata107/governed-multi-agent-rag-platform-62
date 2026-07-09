@@ -4,7 +4,7 @@ from app.enums.model_provider import ModelProvider
 from app.enums.task_complexity import TaskComplexity
 from app.enums.tool_name import ToolName
 from app.models.agent_context import AgentContext
-from app.services.retrieval_service import RetrievalService
+from app.services.tool_gateway_service import ToolGatewayService
 
 
 class RetrieverAgent(BaseAgent):
@@ -14,9 +14,12 @@ class RetrieverAgent(BaseAgent):
     complexity = TaskComplexity.LOW
     required_tools = [ToolName.VECTOR_SEARCH]
 
-    def __init__(self, retrieval_service: RetrievalService):
-        self._retrieval_service = retrieval_service
+    def __init__(self, tool_gateway: ToolGatewayService):
+        self._tool_gateway = tool_gateway
 
     def run(self, context: AgentContext, model: ModelProvider) -> AgentContext:
-        context.retrieved_chunks = self._retrieval_service.retrieve(context.query, context.top_k)
+        context.retrieved_chunks = self._tool_gateway.invoke(
+            self.role, ToolName.VECTOR_SEARCH, context.query, context.top_k
+        )
+        context.tool_calls.append(ToolName.VECTOR_SEARCH)
         return context

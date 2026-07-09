@@ -5,6 +5,7 @@ from app.agents.evidence_critic_agent import EvidenceCriticAgent
 from app.agents.retriever_agent import RetrieverAgent
 from app.agents.synthesizer_agent import SynthesizerAgent
 from app.config.settings import get_settings
+from app.enums.tool_name import ToolName
 from app.repositories.vector_store_repository import InMemoryVectorStoreRepository, VectorStoreRepository
 from app.services.embedding_service import EmbeddingService, HashingEmbeddingService
 from app.services.governance_service import GovernanceService
@@ -13,6 +14,7 @@ from app.services.llm_provider import AnthropicLLMProvider, ExtractiveLLMProvide
 from app.services.model_router_service import ModelRouterService
 from app.services.orchestration_service import OrchestrationService
 from app.services.retrieval_service import RetrievalService
+from app.services.tool_gateway_service import ToolGatewayService
 
 
 @lru_cache
@@ -41,6 +43,13 @@ def get_governance_service() -> GovernanceService:
 
 
 @lru_cache
+def get_tool_gateway_service() -> ToolGatewayService:
+    gateway = ToolGatewayService(get_governance_service())
+    gateway.register(ToolName.VECTOR_SEARCH, get_retrieval_service().retrieve)
+    return gateway
+
+
+@lru_cache
 def get_model_router_service() -> ModelRouterService:
     return ModelRouterService()
 
@@ -56,7 +65,7 @@ def get_llm_provider() -> LLMProvider:
 @lru_cache
 def get_agent_pipeline() -> list[BaseAgent]:
     return [
-        RetrieverAgent(get_retrieval_service()),
+        RetrieverAgent(get_tool_gateway_service()),
         EvidenceCriticAgent(),
         SynthesizerAgent(get_llm_provider()),
     ]
@@ -64,4 +73,4 @@ def get_agent_pipeline() -> list[BaseAgent]:
 
 @lru_cache
 def get_orchestration_service() -> OrchestrationService:
-    return OrchestrationService(get_agent_pipeline(), get_governance_service(), get_model_router_service())
+    return OrchestrationService(get_agent_pipeline(), get_model_router_service())

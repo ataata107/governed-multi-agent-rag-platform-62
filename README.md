@@ -110,14 +110,21 @@ project runs offline with no API keys or external services, while staying swappa
 a real embedding provider or vector database.
 
 Each agent is a small class (`app/agents/`) with a declared `role`, `complexity`, and
-`required_tools`. The `OrchestrationService` runs them in sequence and, per step:
-authorizes the agent's declared tools against a per-role allow-list (`GovernanceService`
-— an MCP-style governance stand-in that raises `ToolAccessDeniedError` on anything outside
-the policy), routes to a model provider based on task complexity (`ModelRouterService` —
-low/medium/high complexity map to haiku/sonnet/opus) *before* running the step, and passes
-that routed model into the agent so the routing decision actually drives execution rather
-than being a cosmetic trace field. Every step records a structured `AgentStepTrace`
-(latency, estimated input/output tokens, tool calls).
+`required_tools`. Tool access is enforced by a `ToolGatewayService`
+(`app/services/tool_gateway_service.py`), an MCP-style tool gateway: agents don't call
+services like `RetrievalService` directly, they call `tool_gateway.invoke(role, tool_name,
+...)`, which authorizes the call against a per-role allow-list (`GovernanceService`,
+raising `ToolAccessDeniedError` on anything outside the policy) *at the moment of
+invocation* and dispatches to the registered handler. This makes governance a real
+call-site boundary rather than a declarative check that could drift from what an agent
+actually does — and it means the trace's `tool_calls` reflect tools an agent genuinely
+invoked (tracked via `AgentContext.tool_calls`), not just the tools it declares it might
+use. The `OrchestrationService` runs the agents in sequence and, per step: routes to a
+model provider based on task complexity (`ModelRouterService` — low/medium/high
+complexity map to haiku/sonnet/opus) *before* running the step, and passes that routed
+model into the agent so the routing decision actually drives execution rather than being
+a cosmetic trace field. Every step records a structured `AgentStepTrace` (latency,
+estimated input/output tokens, actual tool calls).
 
 The synthesizer's answer generation is behind an `LLMProvider` interface
 (`app/services/llm_provider.py`), with two implementations selected automatically by

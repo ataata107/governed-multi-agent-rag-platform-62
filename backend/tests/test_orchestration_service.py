@@ -12,6 +12,8 @@ from app.services.llm_provider import ExtractiveLLMProvider
 from app.services.model_router_service import ModelRouterService
 from app.services.orchestration_service import OrchestrationService
 from app.services.retrieval_service import RetrievalService
+from app.enums.tool_name import ToolName
+from app.services.tool_gateway_service import ToolGatewayService
 
 
 def _build_orchestration_service():
@@ -20,12 +22,15 @@ def _build_orchestration_service():
     ingestion_service = IngestionService(embedding_service, vector_store)
     retrieval_service = RetrievalService(embedding_service, vector_store)
 
+    tool_gateway = ToolGatewayService(GovernanceService())
+    tool_gateway.register(ToolName.VECTOR_SEARCH, retrieval_service.retrieve)
+
     agents = [
-        RetrieverAgent(retrieval_service),
+        RetrieverAgent(tool_gateway),
         EvidenceCriticAgent(),
         SynthesizerAgent(ExtractiveLLMProvider()),
     ]
-    orchestration_service = OrchestrationService(agents, GovernanceService(), ModelRouterService())
+    orchestration_service = OrchestrationService(agents, ModelRouterService())
     return ingestion_service, orchestration_service
 
 
