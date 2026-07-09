@@ -4,10 +4,12 @@ from app.agents.base_agent import BaseAgent
 from app.agents.evidence_critic_agent import EvidenceCriticAgent
 from app.agents.retriever_agent import RetrieverAgent
 from app.agents.synthesizer_agent import SynthesizerAgent
+from app.config.settings import get_settings
 from app.repositories.vector_store_repository import InMemoryVectorStoreRepository, VectorStoreRepository
 from app.services.embedding_service import EmbeddingService, HashingEmbeddingService
 from app.services.governance_service import GovernanceService
 from app.services.ingestion_service import IngestionService
+from app.services.llm_provider import AnthropicLLMProvider, ExtractiveLLMProvider, LLMProvider
 from app.services.model_router_service import ModelRouterService
 from app.services.orchestration_service import OrchestrationService
 from app.services.retrieval_service import RetrievalService
@@ -44,11 +46,19 @@ def get_model_router_service() -> ModelRouterService:
 
 
 @lru_cache
+def get_llm_provider() -> LLMProvider:
+    api_key = get_settings().anthropic_api_key
+    if api_key:
+        return AnthropicLLMProvider(api_key)
+    return ExtractiveLLMProvider()
+
+
+@lru_cache
 def get_agent_pipeline() -> list[BaseAgent]:
     return [
         RetrieverAgent(get_retrieval_service()),
         EvidenceCriticAgent(),
-        SynthesizerAgent(),
+        SynthesizerAgent(get_llm_provider()),
     ]
 
 

@@ -114,11 +114,25 @@ Each agent is a small class (`app/agents/`) with a declared `role`, `complexity`
 authorizes the agent's declared tools against a per-role allow-list (`GovernanceService`
 — an MCP-style governance stand-in that raises `ToolAccessDeniedError` on anything outside
 the policy), routes to a model provider based on task complexity (`ModelRouterService` —
-low/medium/high complexity map to haiku/sonnet/opus), and records a structured
-`AgentStepTrace` (latency, estimated input/output tokens, tool calls). No real LLM calls
-are made yet — the synthesizer composes an extractive, citation-backed answer from the
-surviving evidence chunks — but the orchestration/governance/observability scaffolding is
-exactly where a real model call would plug in per step.
+low/medium/high complexity map to haiku/sonnet/opus) *before* running the step, and passes
+that routed model into the agent so the routing decision actually drives execution rather
+than being a cosmetic trace field. Every step records a structured `AgentStepTrace`
+(latency, estimated input/output tokens, tool calls).
+
+The synthesizer's answer generation is behind an `LLMProvider` interface
+(`app/services/llm_provider.py`), with two implementations selected automatically by
+whether `ANTHROPIC_API_KEY` is set (`app/config/settings.py`, loaded from an optional
+`.env`):
+
+- `ExtractiveLLMProvider` (default, no key) — composes a citation-backed answer directly
+  from the surviving evidence chunks, no network call. Keeps the project fully runnable
+  and testable offline.
+- `AnthropicLLMProvider` (when a key is present) — calls the Claude API with the
+  step's routed model (haiku/sonnet/opus map to real Claude model IDs), using a
+  prompt template kept in `app/prompts/synthesizer_prompt.py`. If the API call fails
+  for any reason, it degrades to the same extractive fallback rather than erroring the
+  whole pipeline — the same graceful-degradation pattern a governed production system
+  needs when a model provider is unavailable.
 
 A minimal static SPA (`frontend/`, no build step — plain HTML/CSS/JS) is mounted by the
 FastAPI app at `/`: a form to ingest a document, a form to ask a question, and a live
@@ -142,6 +156,10 @@ uvicorn app.main:app --reload
 
 Then visit `http://localhost:8000/` for the UI, or `http://localhost:8000/health` for a
 liveness check.
+
+To have the synthesizer call the real Claude API instead of the offline extractive
+fallback, copy `backend/.env.example` to `backend/.env` and set `ANTHROPIC_API_KEY`. This
+is entirely optional — everything above runs and is tested without it.
 
 Run tests with:
 

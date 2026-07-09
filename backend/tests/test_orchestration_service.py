@@ -8,6 +8,7 @@ from app.repositories.vector_store_repository import InMemoryVectorStoreReposito
 from app.services.embedding_service import HashingEmbeddingService
 from app.services.governance_service import GovernanceService
 from app.services.ingestion_service import IngestionService
+from app.services.llm_provider import ExtractiveLLMProvider
 from app.services.model_router_service import ModelRouterService
 from app.services.orchestration_service import OrchestrationService
 from app.services.retrieval_service import RetrievalService
@@ -22,7 +23,7 @@ def _build_orchestration_service():
     agents = [
         RetrieverAgent(retrieval_service),
         EvidenceCriticAgent(),
-        SynthesizerAgent(),
+        SynthesizerAgent(ExtractiveLLMProvider()),
     ]
     orchestration_service = OrchestrationService(agents, GovernanceService(), ModelRouterService())
     return ingestion_service, orchestration_service

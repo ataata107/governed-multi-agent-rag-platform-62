@@ -40,17 +40,18 @@ class OrchestrationService:
 
         for agent in self._agents:
             self._governance_service.authorize(agent.role, agent.required_tools)
+            model = self._model_router.route(agent.complexity)
 
             input_text = self._input_text(agent.role, context)
             started_at = time.perf_counter()
-            context = agent.run(context)
+            context = agent.run(context, model)
             latency_ms = (time.perf_counter() - started_at) * 1000
             output_text = self._output_text(agent.role, context)
 
             trace.steps.append(
                 AgentStepTrace(
                     role=agent.role,
-                    model_used=self._model_router.route(agent.complexity),
+                    model_used=model,
                     latency_ms=latency_ms,
                     input_tokens=_word_count(input_text),
                     output_tokens=_word_count(output_text),

@@ -1,5 +1,6 @@
 from app.agents.base_agent import BaseAgent
 from app.enums.agent_role import AgentRole
+from app.enums.model_provider import ModelProvider
 from app.enums.task_complexity import TaskComplexity
 from app.enums.tool_name import ToolName
 from app.models.agent_context import AgentContext
@@ -16,6 +17,6 @@ class RetrieverAgent(BaseAgent):
     def __init__(self, retrieval_service: RetrievalService):
         self._retrieval_service = retrieval_service
 
-    def run(self, context: AgentContext) -> AgentContext:
+    def run(self, context: AgentContext, model: ModelProvider) -> AgentContext:
         context.retrieved_chunks = self._retrieval_service.retrieve(context.query, context.top_k)
         return context
