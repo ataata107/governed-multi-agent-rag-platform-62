@@ -73,11 +73,12 @@ Every agent step + tool call is recorded by the Observability layer as a structu
 ```
 backend/
   app/
-    config/        # settings, model registry
+    agents/         # RetrieverAgent, EvidenceCriticAgent, SynthesizerAgent
+    config/        # settings, dependency providers
     enums/          # AgentRole, ModelProvider, TaskComplexity, ToolName
-    models/         # Pydantic schemas (Document, Chunk, AgentTrace, ...)
-    repositories/    # Vector store access, trace storage
-    services/       # ingestion, retrieval, routing, governance, orchestration
+    models/         # Pydantic schemas (Document, Chunk, AgentTrace, AgentContext, ...)
+    repositories/    # Vector store access
+    services/       # ingestion, retrieval, model routing, governance, orchestration
     controllers/     # FastAPI routes
     prompts/        # agent prompt templates
     utils/          # stateless helpers (e.g. text chunking)
@@ -94,13 +95,27 @@ This is a work in progress, built incrementally. So far:
   vector store.
 - `/search` (GET `?q=`) — embed a query and return the top-k most similar chunks by
   cosine similarity.
+- `/agents/query` (POST `{query, top_k}`) — runs the governed three-agent pipeline
+  (retriever → evidence critic → synthesizer) end to end and returns a full `AgentTrace`:
+  per-step model routing decision, latency, token estimates, tool calls, and the final
+  citation-backed answer.
 
 The embedding and vector-store layers are defined as abstract interfaces
 (`EmbeddingService`, `VectorStoreRepository`) with a dependency-free default
 implementation (a deterministic hashing embedding + an in-memory store), so the whole
 project runs offline with no API keys or external services, while staying swappable for
-a real embedding provider or vector database. Multi-agent orchestration, model routing,
-and governance sit on top of this retrieval core and are not wired up yet.
+a real embedding provider or vector database.
+
+Each agent is a small class (`app/agents/`) with a declared `role`, `complexity`, and
+`required_tools`. The `OrchestrationService` runs them in sequence and, per step:
+authorizes the agent's declared tools against a per-role allow-list (`GovernanceService`
+— an MCP-style governance stand-in that raises `ToolAccessDeniedError` on anything outside
+the policy), routes to a model provider based on task complexity (`ModelRouterService` —
+low/medium/high complexity map to haiku/sonnet/opus), and records a structured
+`AgentStepTrace` (latency, estimated input/output tokens, tool calls). No real LLM calls
+are made yet — the synthesizer composes an extractive, citation-backed answer from the
+surviving evidence chunks — but the orchestration/governance/observability scaffolding is
+exactly where a real model call would plug in per step.
 
 See `backend/` for the current implementation and `backend/tests` for what's verified
 so far.
