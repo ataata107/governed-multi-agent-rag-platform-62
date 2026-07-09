@@ -83,7 +83,10 @@ backend/
     prompts/        # agent prompt templates
     utils/          # stateless helpers (e.g. text chunking)
   tests/
-frontend/           # minimal static SPA (added in a later step)
+frontend/           # static SPA (no build step) served by the backend at "/"
+  index.html         # ingest form + ask form + trace/answer display
+  app.js             # fetch calls to /documents and /agents/query
+  styles.css
 ```
 
 ## Status
@@ -117,6 +120,13 @@ are made yet — the synthesizer composes an extractive, citation-backed answer 
 surviving evidence chunks — but the orchestration/governance/observability scaffolding is
 exactly where a real model call would plug in per step.
 
+A minimal static SPA (`frontend/`, no build step — plain HTML/CSS/JS) is mounted by the
+FastAPI app at `/`: a form to ingest a document, a form to ask a question, and a live
+render of the returned `AgentTrace` (per-step model, latency, tokens, tool calls) plus the
+final answer. The frontend is served by the same process as the API (`StaticFiles` mounted
+last, after the API routers, so it never shadows `/health`, `/documents`, `/search`, or
+`/agents/query`) — no separate server or CORS setup needed.
+
 See `backend/` for the current implementation and `backend/tests` for what's verified
 so far.
 
@@ -130,7 +140,8 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
-Then visit `http://localhost:8000/health`.
+Then visit `http://localhost:8000/` for the UI, or `http://localhost:8000/health` for a
+liveness check.
 
 Run tests with:
 

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Governed Multi-Agent RAG Platform</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header>
+    <h1>Governed Multi-Agent RAG Platform</h1>
+    <p class="subtitle">
+      Ingest documents, then ask a question and watch the retriever &rarr; evidence critic
+      &rarr; synthesizer pipeline run with per-step model routing, tool governance, and
+      latency/token traces.
+    </p>
+  </header>
+
+  <main>
+    <section class="panel" id="ingest-panel">
+      <h2>1. Ingest a document</h2>
+      <form id="ingest-form">
+        <label>
+          Document ID
+          <input type="text" id="doc-id" required placeholder="doc-1" />
+        </label>
+        <label>
+          Title
+          <input type="text" id="doc-title" required placeholder="Policy Overview" />
+        </label>
+        <label>
+          Text
+          <textarea id="doc-text" rows="5" required
+            placeholder="Paste the source text to chunk, embed, and index..."></textarea>
+        </label>
+        <button type="submit">Ingest</button>
+      </form>
+      <div class="result" id="ingest-result"></div>
+    </section>
+
+    <section class="panel" id="query-panel">
+      <h2>2. Ask the agent pipeline</h2>
+      <form id="query-form">
+        <label>
+          Question
+          <input type="text" id="query-input" required placeholder="What does the policy cover?" />
+        </label>
+        <label>
+          Top K chunks
+          <input type="number" id="query-topk" value="3" min="1" max="10" />
+        </label>
+        <button type="submit">Run agents</button>
+      </form>
+
+      <div class="result" id="query-error"></div>
+
+      <div id="answer-box" class="hidden">
+        <h3>Final answer</h3>
+        <p id="answer-text"></p>
+      </div>
+
+      <div id="trace-box" class="hidden">
+        <h3>Agent trace</h3>
+        <table id="trace-table">
+          <thead>
+            <tr>
+              <th>Step</th>
+              <th>Model routed</th>
+              <th>Latency (ms)</th>
+              <th>Input tokens</th>
+              <th>Output tokens</th>
+              <th>Tool calls</th>
+            </tr>
+          </thead>
+          <tbody id="trace-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
